@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 64" role="img" aria-label="IP-Tel Technologies">
+<defs><linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff796e"/><stop offset=".48" stop-color="#f33b50"/><stop offset="1" stop-color="#c71936"/></linearGradient></defs>
+<g fill="url(#red)"><path d="M25 4h17l14 24-9 15H35l10-15-8-14H19z"/><path d="M35 60H18L4 36l9-15h12L15 36l8 14h18z"/><path d="M23 34l11-18h10L33 34z"/><path d="M21 48l11-18h10L31 48z"/></g>
+<g font-family="Segoe UI,Arial,Helvetica,sans-serif"><text x="70" y="40" fill="#ffffff" font-size="41" font-weight="700" letter-spacing="-2.6">IP-Tel</text><text x="72" y="56" fill="#ff6572" font-size="10.5" font-weight="600" letter-spacing="2.05">TECHNOLOGIES</text></g>
+</svg>
