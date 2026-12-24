@@ -63,15 +63,28 @@
   }
   document.querySelectorAll('form[data-kind]').forEach(form => {
     form.addEventListener('submit', event => {
-      event.preventDefault();
       if (!form.reportValidity()) return;
+      event.preventDefault();
       const fields = new FormData(form);
-      const kind = form.dataset.kind;
-      const subject = kind === 'support' ? 'IP-Tel Support Request' : kind === 'careers' ? 'IP-Tel Career Enquiry' : 'IP-Tel Business Enquiry';
-      const body = [...fields.entries()].map(([key,value]) => key[0].toUpperCase() + key.slice(1) + ': ' + value).join('\n\n');
-      const url = 'mailto:info@ipteltechnologies.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-      form.querySelector('.formnote').textContent = 'Your email app should open. You can also email info@ipteltechnologies.com directly.';
-      window.location.href = url;
+      fields.set('form-name', form.dataset.kind);
+      const note = form.querySelector('.formnote');
+      if (note) note.textContent = 'Submitting securely…';
+      fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() })
+        .then(response => {
+          if (!response.ok) throw new Error('Submission failed');
+          if (note) note.textContent = 'Thank you. Your request has been submitted successfully.';
+          form.reset();
+        })
+        .catch(() => {
+          fields.set('_subject', form.dataset.kind === 'support' ? 'IP-Tel Support Request' : form.dataset.kind === 'careers' ? 'IP-Tel Career Enquiry' : 'IP-Tel Business Enquiry');
+          fetch('https://formsubmit.co/ajax/info@ipteltechnologies.com', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
+            .then(response => {
+              if (!response.ok) throw new Error('Fallback submission failed');
+              if (note) note.textContent = 'Thank you. Your request has been submitted successfully.';
+              form.reset();
+            })
+            .catch(() => { if (note) note.textContent = 'Submission failed. Please email info@ipteltechnologies.com directly.'; });
+        });
     });
   });
 })();
