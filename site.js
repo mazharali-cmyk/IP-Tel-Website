@@ -67,16 +67,17 @@
       event.preventDefault();
       const fields = new FormData(form);
       fields.set('form-name', form.dataset.kind);
+      fields.set('_subject', form.dataset.kind === 'support' ? 'IP-Tel Support Request' : form.dataset.kind === 'careers' ? 'IP-Tel Career Enquiry' : 'IP-Tel Business Enquiry');
       const note = form.querySelector('.formnote');
       if (note) note.textContent = 'Submitting securely…';
-      fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() })
+      const endpoint = location.hostname.endsWith('github.io') ? 'https://formsubmit.co/ajax/info@ipteltechnologies.com' : '/';
+      fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
         .then(response => {
           if (!response.ok) throw new Error('Submission failed');
           if (note) note.textContent = 'Thank you. Your request has been submitted successfully.';
           form.reset();
         })
         .catch(() => {
-          fields.set('_subject', form.dataset.kind === 'support' ? 'IP-Tel Support Request' : form.dataset.kind === 'careers' ? 'IP-Tel Career Enquiry' : 'IP-Tel Business Enquiry');
           fetch('https://formsubmit.co/ajax/info@ipteltechnologies.com', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
             .then(response => {
               if (!response.ok) throw new Error('Fallback submission failed');
