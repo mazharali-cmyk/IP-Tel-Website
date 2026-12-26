@@ -71,7 +71,7 @@
       const note = form.querySelector('.formnote');
       if (note) note.textContent = 'Submitting securely…';
       const isStaticHost = location.hostname.endsWith('github.io') || location.hostname.endsWith('pages.dev');
-      const endpoint = isStaticHost ? 'https://formsubmit.co/ajax/info@ipteltechnologies.com' : '/';
+      const endpoint = isStaticHost ? 'https://formsubmit.co/ajax/muhammadmazharali777@gmail.com' : '/';
       fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
         .then(response => {
           if (!response.ok) throw new Error('Submission failed');
@@ -79,13 +79,13 @@
           form.reset();
         })
         .catch(() => {
-          fetch('https://formsubmit.co/ajax/info@ipteltechnologies.com', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
+          fetch('https://formsubmit.co/ajax/muhammadmazharali777@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
             .then(response => {
               if (!response.ok) throw new Error('Fallback submission failed');
               if (note) note.textContent = 'Thank you. Your request has been submitted successfully.';
               form.reset();
             })
-            .catch(() => { if (note) note.textContent = 'Submission failed. Please email info@ipteltechnologies.com directly.'; });
+            .catch(() => { if (note) note.textContent = 'Submission failed. Please email muhammadmazharali777@gmail.com directly.'; });
         });
     });
   });
