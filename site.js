@@ -70,7 +70,8 @@
       fields.set('_subject', form.dataset.kind === 'support' ? 'IP-Tel Support Request' : form.dataset.kind === 'careers' ? 'IP-Tel Career Enquiry' : 'IP-Tel Business Enquiry');
       const note = form.querySelector('.formnote');
       if (note) note.textContent = 'Submitting securely…';
-      const endpoint = location.hostname.endsWith('github.io') ? 'https://formsubmit.co/ajax/info@ipteltechnologies.com' : '/';
+      const isStaticHost = location.hostname.endsWith('github.io') || location.hostname.endsWith('pages.dev');
+      const endpoint = isStaticHost ? 'https://formsubmit.co/ajax/info@ipteltechnologies.com' : '/';
       fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
         .then(response => {
           if (!response.ok) throw new Error('Submission failed');
