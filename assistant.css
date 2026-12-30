@@ -126,3 +126,14 @@
 .ipt-assist .ia-rep-stage:before{content:"";position:absolute;inset:-16px;background:url("voice-avatar-idle.webp") center/cover;filter:blur(18px);opacity:.65;pointer-events:none}
 .ipt-assist .ia-rep-stage>img{object-fit:contain;object-position:center;z-index:0}
 .ipt-assist .ia-rep-stage:after{z-index:0}
+
+/* Fast avatar: a 24 FPS hardware-decodable clip, paused whenever not speaking. */
+.ipt-assist .ia-rep-stage{background:linear-gradient(110deg,#b9cbbf,#e2ebe3,#b5c6bb);contain:paint}
+.ipt-assist .ia-rep-stage:before{display:none}
+.ipt-assist .ia-rep-stage>video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;z-index:0}
+.ipt-assist .ia-rep-stage>.ia-avatar-talking{visibility:hidden;opacity:0}
+.ipt-assist.ia-speaking.ia-video-active .ia-rep-stage>.ia-avatar-talking{visibility:visible;opacity:1}
+.ipt-assist .ia-rep-overlay .ia-avatar-label{backdrop-filter:none}
+.ipt-assist .ia-state .ia-dot{background:#16805a;width:7px;height:7px;border:0;padding:0;border-radius:50%;flex:none}
+.ipt-assist .ia-panel:not([hidden]){animation:none}
+@media(prefers-reduced-motion:reduce){.ipt-assist.ia-speaking.ia-video-active .ia-rep-stage>.ia-avatar-talking{visibility:hidden;opacity:0}}
