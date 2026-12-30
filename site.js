@@ -50,7 +50,7 @@
       dots.forEach((d,j) => { d.classList.toggle("active",i===j); d.setAttribute("aria-pressed",String(i===j)); });
     }
     dots.forEach((d,i) => d.addEventListener("click",() => showSlide(i)));
-    document.querySelector(".pause").addEventListener("click",() => {
+    document.querySelector(".pause")?.addEventListener("click",() => {
       const art = document.querySelector(".hero-emblem"); art.classList.remove("replay"); void art.getBoundingClientRect(); art.classList.add("replay");
     });
     const tabs = [...document.querySelectorAll("[data-solution]")];
@@ -70,23 +70,14 @@
       fields.set('_subject', form.dataset.kind === 'support' ? 'IP-Tel Support Request' : form.dataset.kind === 'careers' ? 'IP-Tel Career Enquiry' : 'IP-Tel Business Enquiry');
       const note = form.querySelector('.formnote');
       if (note) note.textContent = 'Submitting securely…';
-      const isStaticHost = location.hostname.endsWith('github.io') || location.hostname.endsWith('pages.dev');
-      const endpoint = isStaticHost ? 'https://formsubmit.co/ajax/muhammadmazharali777@gmail.com' : '/';
+      const endpoint = 'https://formsubmit.co/ajax/muhammadmazharali777@gmail.com';
       fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
         .then(response => {
           if (!response.ok) throw new Error('Submission failed');
           if (note) note.textContent = 'Thank you. Your request has been submitted successfully.';
           form.reset();
         })
-        .catch(() => {
-          fetch('https://formsubmit.co/ajax/muhammadmazharali777@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' }, body: new URLSearchParams(fields).toString() })
-            .then(response => {
-              if (!response.ok) throw new Error('Fallback submission failed');
-              if (note) note.textContent = 'Thank you. Your request has been submitted successfully.';
-              form.reset();
-            })
-            .catch(() => { if (note) note.textContent = 'Submission failed. Please email muhammadmazharali777@gmail.com directly.'; });
-        });
+        .catch(() => { if (note) note.textContent = 'Submission failed. Please email muhammadmazharali777@gmail.com directly.'; });
     });
   });
 })();

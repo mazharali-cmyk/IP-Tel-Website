@@ -1,0 +1,13 @@
+IP-Tel live video assistant
+
+The "Talk to IP-Tel" button is configured with the public LiveAvatar iframe URL
+observed on the supplied live reference website. The video iframe loads only
+when a visitor opens the assistant and is removed when the panel closes.
+
+To change or disable the integration, edit embedUrl in live-avatar-config.js.
+If the URL is empty or invalid, the existing guided chat is used instead.
+Never place API keys or other private credentials in the browser-side code.
+
+LiveAvatar controls availability, voice, media sessions and usage limits.
+The visitor must grant microphone permission to use voice interaction.
+Test the actual media and microphone on the deployed HTTPS site.

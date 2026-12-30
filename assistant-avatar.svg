@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" role="img" aria-label="Illustrated IP-Tel assistant wearing a headset">
+  <defs>
+    <linearGradient id="hair" x2="1" y2="1"><stop stop-color="#283b41"/><stop offset=".5" stop-color="#13252b"/><stop offset="1" stop-color="#34444a"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#f5c6a5"/><stop offset=".55" stop-color="#e8ac89"/><stop offset="1" stop-color="#c98368"/></linearGradient>
+    <linearGradient id="jacket" x2="1" y2="1"><stop stop-color="#365e62"/><stop offset="1" stop-color="#18383e"/></linearGradient>
+    <linearGradient id="shirt" x2="0" y2="1"><stop stop-color="#f4f6e9"/><stop offset="1" stop-color="#a5c6bc"/></linearGradient>
+  </defs>
+  <path d="M59 122c-10-32-5-74 16-94C94 9 132 7 156 23c27 18 34 53 29 88l-4 40c-3 21-26 31-61 31s-58-12-61-31z" fill="url(#hair)"/>
+  <path d="M46 220c3-29 15-43 40-53l19-8h31l19 8c26 10 39 25 42 53z" fill="url(#jacket)"/>
+  <path d="m94 165 13-9h27l15 11-13 53h-31z" fill="url(#shirt)"/>
+  <path d="M105 134h30l3 28-18 15-18-16z" fill="url(#skin)"/>
+  <path d="M105 141c10 9 21 11 31 0l-1 9c-10 8-20 8-30 1z" fill="#bd795e" opacity=".45"/>
+  <path d="m94 163 13 13 12 44-30-36 7-8-12-4zm53 0-13 13-14 44 32-36-8-8 12-4z" fill="#477276"/>
+  <path d="M77 75c-1-33 15-53 43-54 30-1 48 20 46 55l-4 31c-4 22-24 40-42 40-19 0-39-19-43-41z" fill="url(#skin)"/>
+  <path d="M76 82c-2-29 6-52 28-60 25-11 53-1 64 22 6 13 6 30 2 43l-7-16c-3-13-7-23-16-32-16 19-38 28-66 32z" fill="url(#hair)"/>
+  <path d="M80 61c16-7 32-17 44-31m-39 36c23-8 43-22 55-37m13 7c12 14 17 29 18 46" fill="none" stroke="#536166" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+  <path d="M78 84c-12-8-13 13-5 23 3 4 6 5 9 4m81-27c12-8 13 13 5 23-3 4-6 5-9 4" fill="url(#skin)"/>
+  <path d="M91 84q10-7 20-1m18 0q10-6 21 1" fill="none" stroke="#493933" stroke-width="3" stroke-linecap="round"/>
+  <path d="M92 93q9-7 18 0m20 0q9-7 18 0" fill="none" stroke="#513c36" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="102" cy="94" rx="3" ry="4" fill="#293237"/><ellipse cx="139" cy="94" rx="3" ry="4" fill="#293237"/>
+  <path d="M120 95l-4 15 7 2" fill="none" stroke="#b67560" stroke-width="2" stroke-linecap="round"/>
+  <path d="M108 121q12 12 25-1-12 4-25 1" fill="#a85e53"/><path d="M111 122q9 3 19-1" stroke="#f5d6c3" stroke-width="2" fill="none"/>
+  <path d="M65 87c-4-38 14-70 51-73 37-3 62 27 62 65" fill="none" stroke="#81cbb5" stroke-width="4" stroke-linecap="round"/>
+  <rect x="60" y="80" width="15" height="30" rx="7" fill="#203e43" stroke="#7ecbb2" stroke-width="2"/>
+  <rect x="166" y="79" width="15" height="30" rx="7" fill="#203e43" stroke="#7ecbb2" stroke-width="2"/>
+  <path d="M173 107q-3 16-25 21" fill="none" stroke="#294a4e" stroke-width="3" stroke-linecap="round"/>
+  <rect x="139" y="124" width="13" height="7" rx="3.5" fill="#294a4e"/>
+</svg>
