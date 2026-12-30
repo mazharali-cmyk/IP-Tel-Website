@@ -25,6 +25,7 @@
       <div class="ia-rep-stage">
         <img class="ia-avatar-idle" src="voice-avatar-idle.webp" loading="lazy" decoding="async" alt="AI-generated virtual representative">
         <video class="ia-avatar-talking" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <audio class="ia-backup-audio" preload="none" hidden aria-hidden="true"></audio>
         <div class="ia-rep-overlay"><span class="ia-avatar-label">Virtual representative</span><span class="ia-state" role="status"><span class="ia-dot"></span><span class="ia-state-text">Ready</span><span class="ia-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></div>
       </div>
       <div class="ia-tabs" aria-label="Assistant views"><button type="button" class="ia-tab" data-view="chat" aria-pressed="true">Conversation</button><button type="button" class="ia-tab" data-view="services" aria-pressed="false">Services</button><button type="button" class="ia-ai" hidden>AI reply</button></div>
@@ -48,8 +49,9 @@
   const panel=$('.ia-panel'), launch=$('.ia-launch'), log=$('.ia-log'), input=$('.ia-form input'), mic=$('.ia-mic'), sound=$('.ia-sound'), lang=$('.ia-lang'), search=$('.ia-search input'), aiButton=$('.ia-ai');
   const speech=window.speechSynthesis;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const avatar=$('.ia-avatar-talking');
-  let voiceEnabled=!!speech,currentRecognition=null,speaking=false,startingVoice=false,recognitionStage='',firstOpen=true,localModel=null,serial=0,utteranceSerial=0,aiBusy=false,activePrompt=null,lastReply=null;
+  const avatar=$('.ia-avatar-talking'),backupAudio=$('.ia-backup-audio');
+  const voiceFiles={"Hello! Welcome to IP-Tel. How can I help you?":"voice/01.mp3","Voice replies are on.":"voice/02.mp3","Hello! I can help you explore IP-Tel solutions, services and support. What would you like to know?":"voice/03.mp3","You’re welcome! Let me know if you have another question.":"voice/04.mp3","For a quotation or demo, please tell our sales team about your business needs. Pricing depends on your requirements.":"voice/05.mp3","IP-Tel’s head office is in Karachi. Call +92 (21) 34390005 or email info@ipteltechnologies.com. Our Lahore and Islamabad office details are on the Contact Us page.":"voice/06.mp3","You can submit a career enquiry to the IP-Tel team on our Careers page.":"voice/07.mp3","IP-Tel works with technology partners including Avaya, Fortinet, Juniper Networks, Jabra, HPE, Extreme Networks and APC by Schneider Electric.":"voice/08.mp3","IP-Tel works with organizations in IT and telecom, financial institutions, energy and industry, oil and gas, airlines and logistics, and hospitals and education.":"voice/09.mp3","IP-Tel Technologies helps organizations choose communications technology for connected workplaces and customer engagement.":"voice/10.mp3","Connect voice, video, messaging and presence across teams and devices.":"voice/11.mp3","Bring inbound and outbound customer conversations together across channels.":"voice/12.mp3","Capture and review interactions for quality management and coaching.":"voice/13.mp3","Explore flexible cloud and hybrid communications for distributed teams.":"voice/14.mp3","Coordinate routing, reporting and customer interactions in cloud or hybrid environments.":"voice/15.mp3","Assess requirements, compare options and discuss suitable communications technology.":"voice/16.mp3","Explore design, deployment, management and ongoing support.":"voice/17.mp3","Prepare a support request for the IP-Tel team.":"voice/18.mp3","IP-Tel offers unified communications, customer engagement, recording, cloud communications, cloud contact centres and consultancy. Which solution would you like to explore?":"voice/19.mp3","I can help with IP-Tel’s communications solutions, support, contact details and services. For questions outside this information, our team can assist you directly.":"voice/20.mp3"};
+  let voiceEnabled=true,usingBackup=false,currentRecognition=null,speaking=false,startingVoice=false,recognitionStage='',firstOpen=true,localModel=null,serial=0,utteranceSerial=0,aiBusy=false,activePrompt=null,lastReply=null;
   let voiceTimer=0,recognitionTimer=0,currentUtterance=null,voices=[];
   // Cache voice names without requesting a microphone or a remote language model.
   function refreshVoices(){try{voices=speech?.getVoices()||[]}catch(_){}}
@@ -68,7 +70,7 @@
     root.classList.toggle('ia-speaking',speaking);
     root.classList.toggle('ia-listening',!!currentRecognition);
   }
-  function steady(){status(currentRecognition?(recognitionStage||'Listening'):speaking?'Speaking':startingVoice?'Starting voice…':'Ready')}
+  function steady(){status(currentRecognition?(recognitionStage||'Listening'):speaking?(usingBackup?'Speaking (backup)':'Speaking'):startingVoice?'Starting voice…':'Ready')}
   function serviceCard(s){const a=make('a','ia-service');a.href=$page(s.page);a.append(make('small','',s.type),make('strong','',s.name+' ↗'),make('span','',s.description));return a}
   function appendLink(b,href,title){const a=make('a','ia-text-link',title+' →');a.href=$page(href);b.appendChild(a)}
   function view(name){
@@ -83,18 +85,47 @@
     if(!results.length)list.appendChild(make('p','ia-empty','No matching services. Try another search.'));
   }
   function stopSpeaking(){
-    utteranceSerial++;clearTimeout(voiceTimer);currentUtterance=null;speaking=false;startingVoice=false;animateAvatar(false);
+    utteranceSerial++;clearTimeout(voiceTimer);currentUtterance=null;speaking=false;startingVoice=false;usingBackup=false;animateAvatar(false);
+    backupAudio.onplaying=backupAudio.onended=backupAudio.onerror=null;
+    backupAudio.pause();try{backupAudio.currentTime=0}catch(_){}
     if(speech&&(speech.speaking||speech.pending)){try{speech.cancel()}catch(_){}}
     steady();
   }
+  function playBackup(text,language,token){
+    const src=language.startsWith('en')&&voiceFiles[text];
+    if(!src||token!==utteranceSerial||panel.hidden)return false;
+    clearTimeout(voiceTimer);
+    if(currentUtterance){currentUtterance.onstart=currentUtterance.onend=currentUtterance.onerror=null;currentUtterance=null}
+    if(speech&&(speech.speaking||speech.pending)){try{speech.cancel()}catch(_){}}
+    speaking=false;startingVoice=true;usingBackup=true;steady();
+    const finish=message=>{
+      if(token!==utteranceSerial)return;
+      clearTimeout(voiceTimer);backupAudio.pause();speaking=false;startingVoice=false;usingBackup=false;animateAvatar(false);
+      if(message)status(message);else steady()
+    };
+    backupAudio.onplaying=()=>{
+      if(token!==utteranceSerial)return;
+      clearTimeout(voiceTimer);startingVoice=false;speaking=true;animateAvatar(true);steady();
+      voiceTimer=setTimeout(()=>finish('Voice stopped — read reply'),Math.max(15000,(backupAudio.duration||10)*1000+3000))
+    };
+    backupAudio.onended=()=>finish();
+    backupAudio.onerror=()=>finish('Voice unavailable — read reply');
+    backupAudio.src=$page(src);backupAudio.preload='auto';
+    voiceTimer=setTimeout(()=>finish('Voice unavailable — read reply'),3500);
+    try{backupAudio.play().catch(()=>finish('Voice unavailable — read reply'))}catch(_){finish('Voice unavailable — read reply')}
+    return true
+  }
   function speak(text,language=lang.value){
-    if(!voiceEnabled||!speech||panel.hidden)return;
+    if(!voiceEnabled||panel.hidden)return;
     stopSpeaking();const token=utteranceSerial;
-    const u=new SpeechSynthesisUtterance(text);currentUtterance=u;
-    u.lang=language;u.rate=1.04;u.pitch=1;
     if(!voices.length)refreshVoices();
     const suitable=voices.filter(v=>v.lang.toLowerCase().startsWith(language.split('-')[0]));
     const local=suitable.filter(v=>v.localService);
+    // When no native matching voice is ready, use a tiny pre-rendered clip instead of waiting.
+    if((!speech||!suitable.length)&&playBackup(text,language,token))return;
+    if(!speech){status('Voice unavailable — read reply');return}
+    const u=new SpeechSynthesisUtterance(text);currentUtterance=u;
+    u.lang=language;u.rate=1.04;u.pitch=1;
     const pool=local.length?local:suitable;
     const voice=pool.find(v=>/female|zira|samantha|aria|jenny/i.test(v.name))||pool[0];
     if(voice)u.voice=voice;
@@ -104,16 +135,16 @@
       clearTimeout(voiceTimer);currentUtterance=null;speaking=false;startingVoice=false;animateAvatar(false);
       if(message)status(message);else steady();
     }
+    const fallback=()=>{if(token===utteranceSerial&&!playBackup(text,language,token))finish('Voice unavailable — read reply')};
     u.onstart=()=>{
       if(token!==utteranceSerial)return;
       clearTimeout(voiceTimer);startingVoice=false;speaking=true;animateAvatar(true);steady();
       voiceTimer=setTimeout(()=>{if(token===utteranceSerial){stopSpeaking();status('Voice stopped — read reply')}},Math.max(15000,text.length*105));
     };
-    u.onend=()=>finish();u.onerror=()=>finish('Voice unavailable — read reply');
+    u.onend=()=>finish();u.onerror=fallback;
     startingVoice=true;steady();
-    // Do not leave the interface stuck if a browser voice never starts.
-    voiceTimer=setTimeout(()=>{if(token===utteranceSerial){stopSpeaking();status('Voice unavailable — read reply')}},3500);
-    try{if(speech.paused)speech.resume();speech.speak(u)}catch(_){finish('Voice unavailable — read reply')}
+    voiceTimer=setTimeout(()=>{if(token===utteranceSerial){if(!playBackup(text,language,token)){stopSpeaking();status('Voice unavailable — read reply')}}},1800);
+    try{if(speech.paused)speech.resume();speech.speak(u)}catch(_){fallback()}
   }
   function stopRecognition(){
     clearTimeout(recognitionTimer);const r=currentRecognition;currentRecognition=null;recognitionStage='';
@@ -225,7 +256,7 @@
   search.addEventListener('input',renderDirectory);renderDirectory();
   $('.ia-form').addEventListener('submit',e=>{e.preventDefault();const q=input.value;input.value='';answer(q)});
   const updateSound=()=>{sound.setAttribute('aria-pressed',String(voiceEnabled));sound.setAttribute('aria-label',voiceEnabled?'Mute voice replies':'Enable voice replies');sound.innerHTML=icon(voiceEnabled?'sound':'muted')+'<span>Voice '+(voiceEnabled?'on':'off')+'</span>'};
-  sound.addEventListener('click',()=>{if(!speech){bubble('Voice playback is unavailable on this browser. You can still read replies.');return}voiceEnabled=!voiceEnabled;updateSound();if(!voiceEnabled)stopSpeaking();else speak(lang.value==='ur-PK'?'آواز فعال ہے۔':'Voice replies are on.')});
+  sound.addEventListener('click',()=>{voiceEnabled=!voiceEnabled;updateSound();if(!voiceEnabled)stopSpeaking();else speak(lang.value==='ur-PK'?'آواز فعال ہے۔':'Voice replies are on.')});
   updateSound();
   lang.addEventListener('change',()=>{stopRecognition();stopSpeaking();if(firstOpen)welcome.textContent=greeting()});
   mic.addEventListener('click',()=>{
