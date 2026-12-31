@@ -51,6 +51,9 @@ body[data-page=index] #solutions>.more{display:inline-block;margin-top:15px}
 .industry-copy{padding:clamp(20px,3vw,38px)}
 .industry-copy h3{font-size:clamp(24px,2.2vw,35px);line-height:1.12;letter-spacing:-.035em;margin:0 0 13px}
 .industry-copy p{font-size:15px;color:#dbe9df;margin:0 0 18px}
+.industry-copy .industry-points{font-size:15px;line-height:1.5;color:#dbe9df;margin:0 0 18px;padding-left:1.15em;list-style:disc}
+.industry-copy .industry-points li+li{margin-top:5px}
+.industry-copy .industry-points li::marker{color:#b5e6c7}
 .industry-copy h4{font-size:13px;color:#c3dfcd;margin:0 0 8px}
 .stack-links{display:flex;flex-wrap:wrap;gap:7px}
 .stack-links a{border:1px solid #b9d1c0;background:#fff;border-radius:7px;color:#1b6748;padding:7px 10px;font-size:13px;font-weight:650}
