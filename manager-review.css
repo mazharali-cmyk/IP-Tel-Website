@@ -35,9 +35,20 @@ body[data-page=index] #solutions>.more{display:inline-block;margin-top:15px}
 .finder-form label,.tco-shell label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:650;line-height:1.35;min-width:0}
 .finder-form select,.tco-shell select,.tco-shell input{width:100%;min-width:0;background:#fff;border:1px solid #b8cbbd;border-radius:8px;padding:10px 9px;color:#173326;font:inherit;box-sizing:border-box;min-height:44px}
 .finder-form .pill{margin-top:14px;font-size:14px;border:0;cursor:pointer}
-.finder-result{grid-column:1/-1;border-top:1px solid #c4d9c9;padding-top:20px}
-.finder-result h4{font-size:20px;margin:0 0 5px}.finder-result p{margin:0 0 10px;color:#436251}
-.finder-result .stack-links{margin-bottom:14px}
+.finder-result{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,1fr);gap:20px;border-top:1px solid #c4d9c9;padding-top:20px;scroll-margin-top:90px}
+.finder-recommendation{padding:4px 0}
+.finder-result .finder-result-label{font-size:12px;font-weight:650;color:#176b4b;margin:0 0 5px;text-transform:uppercase;letter-spacing:.07em}
+.finder-result h4{font-size:clamp(20px,2.3vw,30px);line-height:1.17;letter-spacing:-.035em;margin:0 0 8px}
+.finder-result p{margin:0 0 10px;color:#436251;font-size:14px}
+.finder-fit{font-size:14px;color:#436251;margin:0 0 14px;padding-left:1.15em;line-height:1.5;list-style:disc}
+.finder-fit li+li{margin-top:5px}
+.finder-fit li::marker{color:#176b4b}
+.finder-result .finder-service-links{margin-bottom:0}
+.finder-next{padding:18px;background:#fff;border:1px solid #c4d9c9;border-radius:12px;align-self:stretch}
+.finder-next h5{font-size:16px;line-height:1.2;color:#183528;margin:0 0 7px}
+.finder-next .finder-cta{width:100%;white-space:normal;margin:4px 0 12px;padding:10px 14px;text-align:center;font-size:14px}
+.finder-next .finder-note{font-size:12px;margin:0;color:#53675b}
+@media(max-width:750px){.finder-result{grid-template-columns:1fr;gap:12px}.finder-next .finder-cta{width:auto;max-width:100%}}
 .industry-section{background:#13382b;color:#fff}
 .industry-section .sectionhead h2,.industry-section h3{color:white}
 .industry-section .sectionhead small,.industry-section .sectionhead p{color:#c5e2ce}
