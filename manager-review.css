@@ -187,3 +187,13 @@ body[data-page=index] #solutions>.more{display:inline-block;margin-top:15px}
 @media(max-width:700px){.case-card{grid-template-columns:1fr}.case-image{aspect-ratio:3/2;height:auto;min-height:0;background-position:center}
 .case-hospital-portrait{background-image:url(photos/industry-hospital.webp)}
 .case-telecom-portrait{background-image:url(photos/industry-telecom.webp)}}
+
+/* Sourced project references and partner recognition */
+.case-reference-grid,.case-recognition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.case-reference{border:1px solid #dce6de;border-radius:15px;background:#f6f9f6;display:flex;flex-direction:column;padding:24px;min-width:0}
+.case-reference h3{font-size:24px}.case-reference dl{flex:1}.case-source-link,.case-recognition-card a{display:inline-block;width:fit-content;color:#176b4b;font-size:13px;font-weight:650;text-underline-offset:3px;margin-top:13px}
+.case-reference-grid+.source-note{margin-bottom:22px}
+.case-recognition{margin-top:26px}.case-recognition>h3{font-size:23px;letter-spacing:-.025em;margin:0 0 14px}
+.case-recognition-card{border:1px solid #dce6de;border-radius:15px;background:#eef5f0;padding:20px 24px;min-width:0}
+.case-recognition-card h4{font-size:20px;line-height:1.2;margin:0 0 7px}.case-recognition-card p{font-size:14px;line-height:1.5;color:#405c4b;margin:0}
+@media(max-width:700px){.case-reference-grid,.case-recognition-grid{grid-template-columns:1fr}.case-reference,.case-recognition-card{padding:20px}.case-reference h3{font-size:22px}}
