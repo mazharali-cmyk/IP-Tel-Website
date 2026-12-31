@@ -224,3 +224,15 @@ body[data-page=index] .customer-reference-strip{background:#15372c;color:#fff;pa
 .customer-reference-list li{min-width:0;min-height:76px;display:flex;align-items:center;justify-content:center;text-align:center;background:#204638;border:1px solid #42614e;border-radius:12px;color:#fff;font-size:clamp(18px,2vw,25px);font-weight:700;line-height:1.2;letter-spacing:-.035em;padding:14px 12px;overflow-wrap:break-word}
 @media(max-width:760px){body[data-page=index] .customer-reference-strip{padding:20px var(--gutter) 22px}.customer-reference-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.customer-reference-list li{min-height:62px;font-size:18px;padding:12px 8px}.customer-reference-heading{gap:7px;margin-bottom:12px}.customer-reference-heading a{font-size:12px}}
 @media(max-width:370px){.customer-reference-list li{font-size:16px;min-height:58px}}
+
+/* Direct sales contact — placed above the existing assistant launcher. */
+.wa-sales-float,.wa-sales-contact{box-sizing:border-box;color:#fff;background:#137c49;border:1px solid #0f6f3f;text-decoration:none}
+.wa-sales-float{position:fixed;right:22px;bottom:82px;z-index:999;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;box-shadow:0 5px 18px #123c3529;transition:background .2s,box-shadow .2s}
+.wa-sales-float svg,.wa-sales-contact svg{display:block;flex:none;width:25px;height:25px}
+.wa-sales-float:hover,.wa-sales-contact:hover{background:#0d623a;color:#fff}
+.wa-sales-float:focus-visible,.wa-sales-contact:focus-visible{outline:3px solid #176c53;outline-offset:4px}
+body:has(.ipt-assist.is-open) .wa-sales-float{display:none}
+.wa-sales-contact{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:700;line-height:1.4;margin:0 0 20px}
+.wa-sales-contact svg{width:21px;height:21px}
+@media(max-width:540px){.wa-sales-float{right:12px;bottom:70px;width:46px;height:46px}}
+@media(prefers-reduced-motion:reduce){.wa-sales-float{transition:none}}
