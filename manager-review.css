@@ -128,3 +128,14 @@ body[data-page=index] #solutions>.more{display:inline-block;margin-top:15px}
 .partner-heading-actions .partner-pause:hover{background:#e5efe7;border-color:#a8c7b3}
 @media(max-width:700px){.partner-smooth .partner-logo{min-height:65px;width:145px}.partner-smooth .partner-logo img{height:41px;max-width:115px}.partner-heading-actions{gap:8px}.partner-smooth .partner-track{animation-duration:31s}}
 @media(prefers-reduced-motion:reduce){.partner-smooth{overflow-x:auto;mask-image:none}.partner-smooth .partner-track{animation:none;will-change:auto}.partner-smooth .partner-set[aria-hidden=true]{display:none}.partner-heading-actions .partner-pause{display:none}}
+
+/* Case-reference photographs have purpose-built portrait framing;
+   other industry imagery remains landscape. */
+.case-card{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr)}
+.case-image{background-position:center 42%;background-size:cover;min-height:280px}
+.case-hospital-portrait{background-image:url(photos/case-hospital-portrait.webp)}
+.case-telecom-portrait{background-image:url(photos/case-telecom-portrait.webp)}
+@media(max-width:950px){.case-grid{grid-template-columns:1fr}.case-card{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}.case-image{min-height:300px}}
+@media(max-width:700px){.case-card{grid-template-columns:1fr}.case-image{aspect-ratio:3/2;height:auto;min-height:0;background-position:center}
+.case-hospital-portrait{background-image:url(photos/industry-hospital.webp)}
+.case-telecom-portrait{background-image:url(photos/industry-telecom.webp)}}
