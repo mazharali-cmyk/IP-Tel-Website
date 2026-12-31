@@ -91,28 +91,51 @@
   const tco = document.getElementById('tco-form');
   if (tco) {
     const el = id => document.getElementById('tco-'+id);
-    const money = amount => 'PKR ' + Math.round(amount).toLocaleString('en-PK');
+    const format = amount => amount.toLocaleString('en-PK',{maximumFractionDigits:2});
+    const money = amount => 'PKR ' + format(amount);
+    const roundMoney = amount => Math.round(amount*100)/100;
+    function clearResult(message) {
+      el('onprem-total').textContent = '—'; el('cloud-total').textContent = '—';
+      el('onprem-formula').textContent = 'Setup + annual maintenance × years';
+      el('cloud-formula').textContent = 'Setup + seats × monthly seat cost × months';
+      el('onprem-bar').style.width='0'; el('cloud-bar').style.width='0';
+      el('difference').textContent=message;
+      el('quote').href=enquiryURL('quote','TCO comparison');
+    }
     function calculate() {
       const ids = ['seats','years','setup','maintenance','cloudsetup','monthly'];
       const fields = ids.map(id=>el(id));
-      const valid = fields.every(field=>field.value!=='' && field.validity.valid && Number.isFinite(Number(field.value)));
-      if (!valid) {
-        el('onprem-total').textContent = '—'; el('cloud-total').textContent = '—';
-        el('onprem-bar').style.width='0'; el('cloud-bar').style.width='0'; el('difference').textContent='Enter valid, non-negative cost assumptions and at least one seat.'; el('quote').href=enquiryURL('quote','TCO comparison'); return;
-      }
+      const validity = fields.map(field=>field.value!=='' && field.validity.valid && Number.isFinite(Number(field.value)));
+      fields.forEach((field,i)=>field.setAttribute('aria-invalid',String(!validity[i])));
       const [seats,years,setup,maint,cloudsetup,monthly] = fields.map(field=>Number(field.value));
-      const onprem = setup + maint*years;
-      const cloud = cloudsetup + seats*monthly*12*years;
-      const max = Math.max(onprem,cloud,1);
       el('period').textContent = years + (years===1?' year':' years');
+      if (!validity.every(Boolean)) {
+        clearResult('Enter at least one seat and valid, non-negative costs.'); return;
+      }
+      const months = 12*years;
+      const rawOnprem=setup+maint*years;
+      const rawCloud=cloudsetup+seats*monthly*months;
+      if (![rawOnprem,rawCloud].every(value=>Number.isSafeInteger(Math.round(value*100)))) {
+        clearResult('Enter smaller cost values for an accurate estimate.'); return;
+      }
+      const onprem = roundMoney(rawOnprem);
+      const cloud = roundMoney(rawCloud);
+      const max = Math.max(onprem,cloud,1);
       el('onprem-total').textContent=money(onprem);
       el('cloud-total').textContent=money(cloud);
-      el('onprem-bar').style.width=(onprem/max*100)+'%'; el('cloud-bar').style.width=(cloud/max*100)+'%';
-      const diff = Math.round(Math.abs(onprem-cloud));
-      el('difference').textContent = diff===0 ? 'Estimated cost is the same for both options.' : (onprem<cloud?'On-premises':'Cloud / hybrid') + ' is estimated to cost ' + money(diff) + ' less.';
-      el('quote').href=enquiryURL('quote', 'TCO estimate: '+seats+' seats over '+years+' years; estimated on-premises '+money(onprem)+'; cloud/hybrid '+money(cloud)+'. Please provide a tailored quote.');
+      el('onprem-formula').textContent=money(setup)+' setup + ('+money(maint)+'/year × '+years+(years===1?' year':' years')+')';
+      el('cloud-formula').textContent=money(cloudsetup)+' setup + ('+format(seats)+' '+(seats===1?'seat':'seats')+' × '+money(monthly)+'/month × '+months+' months)';
+      el('onprem-bar').style.width=(onprem/max*100)+'%';
+      el('cloud-bar').style.width=(cloud/max*100)+'%';
+      const diff = roundMoney(Math.abs(onprem-cloud));
+      el('difference').textContent = diff===0 ? 'Both options have the same estimated cost.' : (onprem<cloud?'On-premises':'Cloud / hybrid') + ' is estimated to cost ' + money(diff) + ' less.';
+      el('quote').href=enquiryURL('quote', 'TCO estimate: '+seats+' seats over '+years+' '+(years===1?'year':'years')+'; estimated on-premises '+money(onprem)+'; cloud/hybrid '+money(cloud)+'. Please provide a tailored quote.');
     }
-    tco.addEventListener('input', calculate); tco.addEventListener('change',calculate); tco.addEventListener('submit',e=>e.preventDefault()); calculate();
+    tco.addEventListener('input', calculate);
+    tco.addEventListener('change',calculate);
+    tco.addEventListener('reset',()=>requestAnimationFrame(calculate));
+    tco.addEventListener('submit',e=>{e.preventDefault();calculate();});
+    calculate();
   }
   const enquiry = document.getElementById('enquiry');
   if (enquiry) {

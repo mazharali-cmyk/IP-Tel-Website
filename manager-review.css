@@ -101,6 +101,13 @@ body[data-page=index] #solutions>.more{display:inline-block;margin-top:15px}
 .tco-inputs{margin-top:18px}.tco-inputs fieldset{min-width:0;border:1px solid #d3e0d4;border-radius:10px;margin:0;padding:12px;display:grid;gap:12px}
 .tco-inputs legend{font-size:15px;font-weight:700;padding:0 5px;color:#274c37}
 .calc-note{font-size:12px;color:#53675b;line-height:1.45;margin:14px 0 0}
+.tco-form-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:17px}
+.tco-form-heading h3{font-size:19px;margin:0;letter-spacing:-.025em;line-height:1.25}
+.tco-reset{border:1px solid #b8cbbd;background:#fff;color:#176b4b;border-radius:8px;padding:8px 12px;min-height:36px;font-size:13px;font-weight:650;line-height:1.25;cursor:pointer}
+.tco-reset:hover{background:#e7f1e9;border-color:#88ae95}
+.tco-shell input[aria-invalid="true"]{border-color:#b55a4b}
+.tco-result .tco-formula{font-size:12px;color:#c6e2ce;line-height:1.5;margin:6px 0 0;overflow-wrap:anywhere}
+@media(max-width:375px){.tco-form-heading{align-items:flex-start}.tco-reset{min-height:40px}}
 .tco-result{background:#143b2c;color:#fff;border-radius:14px;padding:clamp(22px,3vw,36px);display:flex;flex-direction:column;justify-content:center}
 .tco-result-label{font-size:13px;font-weight:650;color:#c6e2ce;letter-spacing:.03em;margin-bottom:20px}
 .cost-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:center;font-size:14px}
