@@ -151,29 +151,32 @@ body[data-page=index] #solutions>.more{display:inline-block;margin-top:15px}
 @media(max-width:850px){body>header nav>.navitem{display:block;height:auto}}
 @media(max-width:700px){.case-card{grid-template-columns:1fr}.case-image{height:auto;min-height:0;aspect-ratio:3/2}}
 
-/* Single-copy logo reel: each tile wraps offscreen, without a duplicate set. */
+/* Seamless single-copy partner reel — no cloned logos or moving parent track. */
 .partner-heading-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.partner-smooth{margin-top:17px;overflow:hidden;container-type:inline-size;mask-image:linear-gradient(to right,transparent,#000 1.6%,#000 98.4%,transparent)}
-.partner-smooth .partner-track{width:100%;animation:none;will-change:auto}
-.partner-smooth .partner-set{display:flex;position:relative;width:100%;height:78px;gap:12px;padding-right:0;--slot:max(180px,16vw);--duration:38s}
-@supports(width:1cqw){.partner-smooth .partner-set{--slot:max(180px,calc(100cqw / 6))}}
-.partner-smooth .partner-logo{position:absolute;left:0;top:0;width:calc(var(--slot) - 12px);height:78px;min-height:78px;padding:12px 7px;border-radius:9px;animation:partner-single-pass var(--duration) linear infinite;animation-delay:calc((var(--i) - 6) * var(--duration) / 7);will-change:transform}
-.partner-smooth .partner-logo:nth-child(1){--i:0}
-.partner-smooth .partner-logo:nth-child(2){--i:1}
-.partner-smooth .partner-logo:nth-child(3){--i:2}
-.partner-smooth .partner-logo:nth-child(4){--i:3}
-.partner-smooth .partner-logo:nth-child(5){--i:4}
-.partner-smooth .partner-logo:nth-child(6){--i:5}
-.partner-smooth .partner-logo:nth-child(7){--i:6}
-@keyframes partner-single-pass{from{transform:translateX(calc(6 * var(--slot)))}to{transform:translateX(calc(-1 * var(--slot)))}}
-.partner-smooth:hover .partner-logo,.partner-smooth:focus-within .partner-logo{animation-play-state:paused}
-.partner-smooth .partner-logo img{height:49px;max-width:132px}
-.partner-smooth .partner-logo figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:700px){.partner-smooth .partner-set{height:65px;--slot:157px;--duration:31s}.partner-smooth .partner-logo{height:65px;min-height:65px}.partner-smooth .partner-logo img{height:41px;max-width:115px}.partner-heading-actions{gap:8px}}
+.partner-reel{margin-top:17px;overflow:hidden;position:relative;container-type:inline-size;mask-image:linear-gradient(to right,transparent 0%,#000 2.5%,#000 97.5%,transparent 100%)}
+.partner-reel-strip{position:relative;width:100%;height:80px;--slot:max(180px,16vw);--gap:14px;--duration:48s}
+@supports(width:1cqw){.partner-reel-strip{--slot:max(180px,calc(100cqw / 6))}}
+.partner-reel .partner-logo{position:absolute;left:0;top:0;margin:0;width:calc(var(--slot) - var(--gap));height:78px;min-height:78px;padding:12px 7px;border-radius:9px;animation:partner-reel-loop var(--duration) linear infinite;animation-delay:calc((var(--i) - 6) * var(--duration) / 7);will-change:transform;transition:none;backface-visibility:hidden}
+.partner-reel .partner-logo:nth-child(1){--i:0}
+.partner-reel .partner-logo:nth-child(2){--i:1}
+.partner-reel .partner-logo:nth-child(3){--i:2}
+.partner-reel .partner-logo:nth-child(4){--i:3}
+.partner-reel .partner-logo:nth-child(5){--i:4}
+.partner-reel .partner-logo:nth-child(6){--i:5}
+.partner-reel .partner-logo:nth-child(7){--i:6}
+@keyframes partner-reel-loop{
+ from{transform:translate3d(calc(6 * var(--slot)),0,0)}
+ to{transform:translate3d(calc(-1 * var(--slot)),0,0)}
+}
+.partner-reel:hover .partner-logo,.partner-reel:focus-within .partner-logo{animation-play-state:paused}
+.partner-reel .partner-logo:hover{box-shadow:none}
+.partner-reel .partner-logo img{display:block;width:100%;height:49px;max-width:132px;object-fit:contain}
+@media(max-width:700px){.partner-reel-strip{height:67px;--slot:157px;--duration:38s;--gap:12px}.partner-reel .partner-logo{height:65px;min-height:65px}.partner-reel .partner-logo img{height:41px;max-width:115px}.partner-heading-actions{gap:8px}}
 @media(prefers-reduced-motion:reduce){
- .partner-smooth{overflow:visible;mask-image:none}
- .partner-smooth .partner-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));height:auto}
- .partner-smooth .partner-logo{position:relative;width:auto;animation:none;transform:none;will-change:auto}
+ .partner-reel{overflow:visible;mask-image:none}
+ .partner-reel-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px;height:auto}
+ .partner-reel .partner-logo{position:relative;width:auto;animation:none;transform:none;will-change:auto}
+ .partner-reel .partner-logo:hover{transform:none}
 }
 
 /* Case-reference photographs have purpose-built portrait framing;
