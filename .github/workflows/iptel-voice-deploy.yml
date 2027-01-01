@@ -1,4 +1,4 @@
-name: Deploy IP-Tel Iman preview (one agent)
+name: Deploy IP-Tel Iman bilingual agent
 on:
   push:
     branches: [livekit-simli-preview]
@@ -21,7 +21,7 @@ jobs:
           curl -fsSL https://get.livekit.io/cli -o "$RUNNER_TEMP/lk-install.sh"
           LK_INSTALL_PATH="$HOME/.local/bin" bash "$RUNNER_TEMP/lk-install.sh"
           "$HOME/.local/bin/lk" --version
-      - name: Validate secrets and create the avatar-enabled agent
+      - name: Deploy only the existing Iman agent
         working-directory: voice-agent
         shell: bash
         env:
@@ -41,24 +41,23 @@ jobs:
                 echo "::add-mask::$value"
                 export "$name=$value" ;;
               '') ;;
-              *) echo 'Unexpected key in deployment credential bundle' >&2; exit 1 ;;
+              *) echo 'Unexpected deployment credential name' >&2; exit 1 ;;
             esac
           done <<< "$LIVEKIT_BUNDLE"
           test "$LIVEKIT_URL" = 'wss://ip-tel-blzpp2tw.livekit.cloud'
           test -n "$LIVEKIT_API_KEY" && test -n "$LIVEKIT_API_SECRET"
           echo "::add-mask::$SIMLI_API_KEY"
+          export LIVEKIT_LEGACY_AUTH=1
+          lk="$HOME/.local/bin/lk"
+          "$lk" agent list --json > "$RUNNER_TEMP/iptel-agent-list.json"
+          if ! grep -Fq 'CA_87xcvXdMXJuR' "$RUNNER_TEMP/iptel-agent-list.json"; then
+            echo 'Expected Iman agent was not found; stopping.' >&2; exit 1
+          fi
           secretfile="$RUNNER_TEMP/iptel-agent-secrets.env"
           trap 'rm -f "$secretfile"' EXIT
           printf '%s\n' "SIMLI_API_KEY=$SIMLI_API_KEY" \
             'SIMLI_FACE_ID=14c60d62-6ebf-424d-b626-1f4f91c33b04' \
-            'IPTEL_STT_MODEL=assemblyai/assemblyai-stt-3-7-realtime-agent:en' \
-            'IPTEL_TTS_MODEL=fishaudio/s2.1-pro:933563129e564b19a115bedd57b7406a' > "$secretfile"
-          lk="$HOME/.local/bin/lk"
-          export LIVEKIT_LEGACY_AUTH=1
-          "$lk" agent list --json > "$RUNNER_TEMP/iptel-agent-list.json"
-          if grep -Eq 'CA_[A-Za-z0-9]+' "$RUNNER_TEMP/iptel-agent-list.json"; then
-            echo 'An existing agent is present. Refusing to replace or create duplicates.' >&2
-            exit 1
-          fi
-          "$lk" agent create --yes --region us-east --secrets-file "$secretfile"
+            'IPTEL_STT_MODEL=soniox/stt-rt-v6:multi' \
+            'IPTEL_TTS_MODEL=inworld/inworld-tts-2:Ashley' > "$secretfile"
+          "$lk" agent deploy --id CA_87xcvXdMXJuR --yes --secrets-file "$secretfile"
           "$lk" agent list
