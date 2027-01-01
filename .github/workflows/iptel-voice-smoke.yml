@@ -1,0 +1,121 @@
+name: Smoke test Iman media and knowledge (preview)
+on:
+  push:
+    branches: [livekit-simli-preview]
+    paths: ['.github/workflows/iptel-voice-smoke.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iptel-iman-preview-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the official SDK
+        run: python -m pip install --quiet 'livekit-agents~=1.8.0' 'livekit-api'
+      - name: Verify actual agent response and audio-video frames
+        env:
+          LIVEKIT_BUNDLE: ${{ secrets.IPTEL_LIVEKIT_ENV }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          while IFS='=' read -r name value; do
+            value="${value%$'\r'}"
+            case "$name" in
+              LIVEKIT_URL|LIVEKIT_API_KEY|LIVEKIT_API_SECRET)
+                test -n "$value"
+                echo "::add-mask::$value"
+                export "$name=$value" ;;
+              '') ;;
+              *) exit 1 ;;
+            esac
+          done <<< "$LIVEKIT_BUNDLE"
+          test "$LIVEKIT_URL" = 'wss://ip-tel-blzpp2tw.livekit.cloud'
+          python -u - <<'PY'
+          import asyncio, os, uuid
+          from livekit import rtc, api
+
+          async def main():
+              name = "iptel-smoke-" + uuid.uuid4().hex
+              token = (api.AccessToken()
+                  .with_identity("qa-visitor")
+                  .with_grants(api.VideoGrants(room_join=True, room=name, can_publish=True, can_subscribe=True, can_publish_data=True))
+                  .with_room_config(api.RoomConfiguration(agents=[api.RoomAgentDispatch(agent_name="iptel-voice")], max_participants=3, empty_timeout=30, departure_timeout=10))
+                  .to_jwt())
+              room = rtc.Room()
+              tasks = set()
+              audio, video = asyncio.Event(), asyncio.Event()
+              heard = []
+              answer = asyncio.Event()
+              sent = False
+              def launch(coro):
+                  task = asyncio.create_task(coro)
+                  tasks.add(task)
+                  task.add_done_callback(tasks.discard)
+              async def read_audio(track):
+                  stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
+                  try:
+                      async for frame in stream:
+                          if not audio.is_set() and any(abs(x) > 100 for x in frame.frame.data):
+                              print("PASS: audible audio frame received")
+                              audio.set()
+                  finally:
+                      await stream.aclose()
+              async def read_video(track):
+                  stream = rtc.VideoStream(track)
+                  count = 0
+                  try:
+                      async for event in stream:
+                          count += 1
+                          if count == 10:
+                              print(f"PASS: live video frames received ({event.frame.width}x{event.frame.height})")
+                              video.set()
+                  finally:
+                      await stream.aclose()
+              @room.on("participant_connected")
+              def connected(p):
+                  print("Remote participant joined")
+              @room.on("track_subscribed")
+              def track_subscribed(track, *args):
+                  if track.kind == rtc.TrackKind.KIND_AUDIO:
+                      launch(read_audio(track))
+                  elif track.kind == rtc.TrackKind.KIND_VIDEO:
+                      launch(read_video(track))
+              async def read_transcript(reader, identity):
+                  text = await reader.read_all()
+                  if reader.info.attributes.get("lk.transcription_final") == "false" or identity == "qa-visitor":
+                      return
+                  print("Received assistant transcript:", text[:300])
+                  if sent:
+                      heard.append(text)
+                      all_text = " ".join(heard).lower()
+                      if "karachi" in all_text and ("lahore" in all_text or "islamabad" in all_text):
+                          answer.set()
+              def transcript(reader, identity):
+                  launch(read_transcript(reader, identity))
+              room.register_text_stream_handler("lk.transcription", transcript)
+              try:
+                  await asyncio.wait_for(room.connect(os.environ["LIVEKIT_URL"], token), 35)
+                  print("PASS: RTC room connected")
+                  await asyncio.wait_for(asyncio.gather(audio.wait(), video.wait()), 65)
+                  sent = True
+                  await room.local_participant.send_text("In which cities in Pakistan does IP-Tel Technologies have offices?", topic="lk.chat")
+                  await asyncio.wait_for(answer.wait(), 30)
+                  print("PASS: correct company knowledge response")
+              finally:
+                  await room.disconnect()
+                  for task in list(tasks):
+                      task.cancel()
+                  try:
+                      async with api.LiveKitAPI() as lk:
+                          await lk.room.delete_room(api.DeleteRoomRequest(room=name))
+                  except Exception:
+                      pass
+          asyncio.run(main())
+          PY
