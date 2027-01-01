@@ -18,6 +18,11 @@ jobs:
           python-version: '3.12'
       - name: Install the official SDK
         run: python -m pip install --quiet 'livekit-agents~=1.8.0' 'livekit-api'
+      - name: Prepare a short synthetic spoken QA question
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+          espeak-ng -v en-us -s 145 -w /tmp/iptel-qa.wav 'What is the name of the AI assistant?'
       - name: Verify actual agent response and audio-video frames
         env:
           LIVEKIT_BUNDLE: ${{ secrets.IPTEL_LIVEKIT_ENV }}
@@ -38,7 +43,7 @@ jobs:
           done <<< "$LIVEKIT_BUNDLE"
           test "$LIVEKIT_URL" = 'wss://ip-tel-blzpp2tw.livekit.cloud'
           python -u - <<'PY'
-          import asyncio, os, uuid
+          import asyncio, os, uuid, wave, audioop
           from livekit import rtc, api
 
           async def main():
@@ -54,6 +59,9 @@ jobs:
               heard = []
               answer = asyncio.Event()
               sent = False
+              voice_stage = False
+              recognition = asyncio.Event()
+              voice_answer = asyncio.Event()
               def launch(coro):
                   task = asyncio.create_task(coro)
                   tasks.add(task)
@@ -89,10 +97,16 @@ jobs:
                       launch(read_video(track))
               async def read_transcript(reader, identity):
                   text = await reader.read_all()
-                  if reader.info.attributes.get("lk.transcription_final") == "false" or identity == "qa-visitor":
+                  if reader.info.attributes.get("lk.transcription_final") == "false":
                       return
                   print("Received assistant transcript:", text[:300])
-                  if sent:
+                  if voice_stage:
+                      txt = text.lower()
+                      if "name" in txt and "assistant" in txt and "iman" not in txt:
+                          recognition.set()
+                      if "iman" in txt and identity != "qa-visitor":
+                          voice_answer.set()
+                  if sent and not voice_stage and identity != "qa-visitor":
                       heard.append(text)
                       all_text = " ".join(heard).lower()
                       if "karachi" in all_text and ("lahore" in all_text or "islamabad" in all_text):
@@ -108,6 +122,23 @@ jobs:
                   await room.local_participant.send_text("In which cities in Pakistan does IP-Tel Technologies have offices?", topic="lk.chat")
                   await asyncio.wait_for(answer.wait(), 30)
                   print("PASS: correct company knowledge response")
+                  await asyncio.sleep(4)
+                  voice_stage = True
+                  source = rtc.AudioSource(16000, 1)
+                  mic = rtc.LocalAudioTrack.create_audio_track("qa-mic", source)
+                  await room.local_participant.publish_track(mic, rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE))
+                  await asyncio.sleep(1)
+                  with wave.open("/tmp/iptel-qa.wav", "rb") as wav:
+                      pcm = wav.readframes(wav.getnframes())
+                      pcm, _ = audioop.ratecv(pcm, 2, 1, wav.getframerate(), 16000, None)
+                  pcm = bytes(16000) + pcm + bytes(64000)
+                  for i in range(0, len(pcm), 640):
+                      frame = pcm[i:i+640].ljust(640, b"\x00")
+                      await source.capture_frame(rtc.AudioFrame(frame, 16000, 1, 320))
+                      await asyncio.sleep(0.02)
+                  await source.wait_for_playout()
+                  await asyncio.wait_for(asyncio.gather(recognition.wait(), voice_answer.wait()), 35)
+                  print("PASS: live speech recognition and spoken-query answer")
               finally:
                   await room.disconnect()
                   for task in list(tasks):
