@@ -87,3 +87,6 @@
   .product-directory-title .pill{white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){.portfolio-tabs button,.catalog-filters button,.buyer-faq summary span::after{transition:none}}
+
+/* The dark portfolio artwork is scoped to the inner Products page. */
+body[data-page="products"] .portfolio-photo { background-image:url(photos/dark-product-portfolio.webp); background-color:#15111e; }
