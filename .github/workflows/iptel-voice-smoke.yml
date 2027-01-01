@@ -1,0 +1,163 @@
+name: Smoke test English, Roman Urdu and Urdu voice
+on:
+  push:
+    branches: [livekit-simli-preview]
+    paths: ['.github/workflows/iptel-voice-smoke.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iptel-iman-preview-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the official SDK
+        run: python -m pip install --quiet 'livekit-agents~=1.8.0' 'livekit-api'
+      - name: Prepare short synthetic Urdu spoken QA question
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+          espeak-ng -v ur -s 145 -w /tmp/iptel-urdu.wav 'آپ کا نام کیا ہے؟'
+      - name: Verify English, Roman Urdu, actual Urdu speech, audio and avatar video
+        env:
+          LIVEKIT_BUNDLE: ${{ secrets.IPTEL_LIVEKIT_ENV }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          while IFS='=' read -r name value; do
+            value="${value%$'\r'}"
+            case "$name" in
+              LIVEKIT_URL|LIVEKIT_API_KEY|LIVEKIT_API_SECRET)
+                test -n "$value"
+                echo "::add-mask::$value"
+                export "$name=$value" ;;
+              '') ;;
+              *) exit 1 ;;
+            esac
+          done <<< "$LIVEKIT_BUNDLE"
+          test "$LIVEKIT_URL" = 'wss://ip-tel-blzpp2tw.livekit.cloud'
+          python -u - <<'PY'
+          import asyncio, os, uuid, re, wave, audioop
+          from livekit import rtc, api
+
+          def roman(s):
+              return bool(re.search(r"\b(?:ji|aap|ap|hamare|humare|hamara|mere|mera|mein|main|aur|hain|hai|hun|hoon|ka|ki|ke|se|kya)\b", s.lower())) and not re.search(r"[\u0600-\u06ff]", s)
+
+          async def main():
+              name = "iptel-bilingual-qa-" + uuid.uuid4().hex
+              token = (api.AccessToken()
+                  .with_identity("qa-visitor")
+                  .with_grants(api.VideoGrants(room_join=True, room=name, can_publish=True, can_subscribe=True, can_publish_data=True))
+                  .with_room_config(api.RoomConfiguration(agents=[api.RoomAgentDispatch(agent_name="iptel-voice")], max_participants=3, empty_timeout=30, departure_timeout=10))
+                  .to_jwt())
+              room = rtc.Room()
+              tasks = set()
+              heard_audio, heard_video = asyncio.Event(), asyncio.Event()
+              english, roman_reply, urdu_recognition, urdu_reply, urdu_audio = [asyncio.Event() for _ in range(5)]
+              stage = "greeting"
+              transcripts = {}
+              accept_urdu_audio = False
+              def launch(coro):
+                  task = asyncio.create_task(coro)
+                  tasks.add(task)
+                  task.add_done_callback(tasks.discard)
+              async def read_audio(track):
+                  stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
+                  try:
+                      async for frame in stream:
+                          nonquiet = any(abs(x) > 100 for x in frame.frame.data)
+                          if nonquiet and not heard_audio.is_set():
+                              print("PASS: audible audio frame received")
+                              heard_audio.set()
+                          if nonquiet and accept_urdu_audio:
+                              urdu_audio.set()
+                  finally:
+                      await stream.aclose()
+              async def read_video(track):
+                  stream = rtc.VideoStream(track)
+                  count = 0
+                  try:
+                      async for event in stream:
+                          count += 1
+                          if count == 10:
+                              print(f"PASS: live avatar video frames received ({event.frame.width}x{event.frame.height})")
+                              heard_video.set()
+                  finally:
+                      await stream.aclose()
+              @room.on("track_subscribed")
+              def track_subscribed(track, *args):
+                  if track.kind == rtc.TrackKind.KIND_AUDIO:
+                      launch(read_audio(track))
+                  elif track.kind == rtc.TrackKind.KIND_VIDEO:
+                      launch(read_video(track))
+              async def read_transcript(reader, identity):
+                  value = await reader.read_all()
+                  if reader.info.attributes.get("lk.transcription_final") == "false":
+                      return
+                  print(f"Transcript [{stage}]: {value[:400]}")
+                  text = value.lower()
+                  if stage == "urdu" and (("نام" in value and ("کیا" in value or "ہے" in value)) or ("naam" in text and ("kya" in text or "kia" in text)) or "what is your name" in text):
+                      urdu_recognition.set()
+                  if identity == "qa-visitor":
+                      return
+                  transcripts.setdefault(stage, []).append(value)
+                  combined = " ".join(transcripts[stage])
+                  lower = combined.lower()
+                  if stage == "english" and "karachi" in lower and "lahore" in lower and "islamabad" in lower:
+                      english.set()
+                  if stage == "roman" and "karachi" in lower and "lahore" in lower and "islamabad" in lower and roman(combined):
+                      roman_reply.set()
+                  if stage == "urdu" and "iman" in text and roman(value):
+                      urdu_reply.set()
+              def handler(reader, identity):
+                  launch(read_transcript(reader, identity))
+              room.register_text_stream_handler("lk.transcription", handler)
+              try:
+                  await asyncio.wait_for(room.connect(os.environ["LIVEKIT_URL"], token), 35)
+                  print("PASS: RTC room connected")
+                  await asyncio.wait_for(asyncio.gather(heard_audio.wait(), heard_video.wait()), 65)
+                  await asyncio.sleep(3)
+                  stage = "english"
+                  await room.local_participant.send_text("In which cities in Pakistan does IP-Tel Technologies have offices?", topic="lk.chat")
+                  await asyncio.wait_for(english.wait(), 35)
+                  print("PASS: English company knowledge")
+                  await asyncio.sleep(4)
+                  stage = "roman"
+                  await room.local_participant.send_text("Aap ke Pakistan mein offices kahan kahan hain? Roman Urdu mein bata dein.", topic="lk.chat")
+                  await asyncio.wait_for(roman_reply.wait(), 40)
+                  print("PASS: Roman Urdu company knowledge response in Latin script")
+                  await asyncio.sleep(4)
+                  stage = "urdu"
+                  source = rtc.AudioSource(16000, 1)
+                  mic = rtc.LocalAudioTrack.create_audio_track("qa-mic-urdu", source)
+                  await room.local_participant.publish_track(mic, rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE))
+                  await asyncio.sleep(1)
+                  with wave.open("/tmp/iptel-urdu.wav", "rb") as wav:
+                      pcm = wav.readframes(wav.getnframes())
+                      pcm, _ = audioop.ratecv(pcm, 2, 1, wav.getframerate(), 16000, None)
+                  pcm = bytes(16000) + pcm + bytes(64000)
+                  accept_urdu_audio = True
+                  for i in range(0, len(pcm), 640):
+                      frame = pcm[i:i+640].ljust(640, b"\x00")
+                      await source.capture_frame(rtc.AudioFrame(frame, 16000, 1, 320))
+                      await asyncio.sleep(0.02)
+                  await source.wait_for_playout()
+                  await asyncio.wait_for(asyncio.gather(urdu_recognition.wait(), urdu_reply.wait(), urdu_audio.wait()), 45)
+                  print("PASS: actual Urdu speech recognized, Roman Urdu answer delivered with audio")
+              finally:
+                  await room.disconnect()
+                  for task in list(tasks):
+                      task.cancel()
+                  try:
+                      async with api.LiveKitAPI() as lk:
+                          await lk.room.delete_room(api.DeleteRoomRequest(room=name))
+                  except Exception:
+                      pass
+          asyncio.run(main())
+          PY

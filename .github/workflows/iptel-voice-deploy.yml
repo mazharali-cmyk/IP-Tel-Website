@@ -1,0 +1,63 @@
+name: Deploy IP-Tel Iman bilingual agent
+on:
+  push:
+    branches: [livekit-simli-preview]
+    paths: ['.github/workflows/iptel-voice-deploy.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iptel-iman-preview-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install official LiveKit CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://get.livekit.io/cli -o "$RUNNER_TEMP/lk-install.sh"
+          LK_INSTALL_PATH="$HOME/.local/bin" bash "$RUNNER_TEMP/lk-install.sh"
+          "$HOME/.local/bin/lk" --version
+      - name: Deploy only the existing Iman agent
+        working-directory: voice-agent
+        shell: bash
+        env:
+          LIVEKIT_BUNDLE: ${{ secrets.IPTEL_LIVEKIT_ENV }}
+          SIMLI_API_KEY: ${{ secrets.IPTEL_SIMLI_API_KEY }}
+          LK_NO_SKILLS_PROMPT: '1'
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          test -n "$LIVEKIT_BUNDLE" && test -n "$SIMLI_API_KEY"
+          while IFS='=' read -r name value; do
+            value="${value%$'\r'}"
+            case "$name" in
+              LIVEKIT_URL|LIVEKIT_API_KEY|LIVEKIT_API_SECRET)
+                test -n "$value"
+                echo "::add-mask::$value"
+                export "$name=$value" ;;
+              '') ;;
+              *) echo 'Unexpected deployment credential name' >&2; exit 1 ;;
+            esac
+          done <<< "$LIVEKIT_BUNDLE"
+          test "$LIVEKIT_URL" = 'wss://ip-tel-blzpp2tw.livekit.cloud'
+          test -n "$LIVEKIT_API_KEY" && test -n "$LIVEKIT_API_SECRET"
+          echo "::add-mask::$SIMLI_API_KEY"
+          export LIVEKIT_LEGACY_AUTH=1
+          lk="$HOME/.local/bin/lk"
+          "$lk" agent list --json > "$RUNNER_TEMP/iptel-agent-list.json"
+          if ! grep -Fq 'CA_87xcvXdMXJuR' "$RUNNER_TEMP/iptel-agent-list.json"; then
+            echo 'Expected Iman agent was not found; stopping.' >&2; exit 1
+          fi
+          secretfile="$RUNNER_TEMP/iptel-agent-secrets.env"
+          trap 'rm -f "$secretfile"' EXIT
+          printf '%s\n' "SIMLI_API_KEY=$SIMLI_API_KEY" \
+            'SIMLI_FACE_ID=14c60d62-6ebf-424d-b626-1f4f91c33b04' \
+            'IPTEL_STT_MODEL=soniox/stt-rt-v6:multi' \
+            'IPTEL_TTS_MODEL=inworld/inworld-tts-2:Ashley' > "$secretfile"
+          "$lk" agent deploy --id CA_87xcvXdMXJuR --yes --secrets-file "$secretfile"
+          "$lk" agent list
