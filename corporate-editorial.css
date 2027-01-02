@@ -197,3 +197,11 @@ body>footer{background:#0e202d}
  .editorial-hero-note{padding-top:12px}
  .editorial-light .catalog-card .corporate-product-brand img{max-width:120px}
 }
+
+/* Visual QA: keep the homepage title compact and inner navigation readable. */
+body[data-page=index] .editorial-hero h1{font-size:clamp(33px,3.65vw,54px);letter-spacing:-.04em;line-height:1.12}
+main>.page-nav{--dt-accent:#1c597f;--dt-muted:#33546c}
+main>.page-nav>a:last-child{color:#1c597f!important}
+.solution-column-links{margin-top:0}
+.solution-column p{min-height:48px}
+@media(max-width:760px){body[data-page=index] .editorial-hero h1{font-size:clamp(32px,7.9vw,49px)}.solution-column p{min-height:0}}
